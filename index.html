@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Version Collaborateur – Vue personnalisée & Contrôle fixe</title>
+<style>
+  body {
+    margin: 0;
+    background: #101218;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  header {
+    background: #0d6efd;
+    color: white;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  input[type="text"] {
+    width: 50%;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: none;
+    font-size: 13px;
+  }
+
+  button {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 10px;
+    background: white;
+    color: #0d6efd;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #e9ecef;
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    width: 100%;
+  }
+
+  .pane {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pane iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    transform-origin: center center;
+    transition: transform 0.2s ease;
+  }
+
+  .zoom {
+    position: absolute;
+    bottom: 6px;
+    left: 6px;
+    right: 6px;
+    background: rgba(0,0,0,0.3);
+    padding: 4px;
+    border-radius: 6px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: rgba(255, 0, 0, 0.8);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-size: 12px;
+    padding: 4px 6px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <input type="text" id="leftLink" placeholder="Collez ici le lien à afficher à gauche..." />
+  <button onclick="saveAndReload()">Coller / Enregistrer</button>
+</header>
+
+<main id="container"></main>
+
+<script>
+const RIGHT_URL = "https://3000-ih44u8onzba9v1o4wiete-6d7b15e5.manusvm.computer/presenter/control/1";
+const LEFT_STORAGE_KEY = "popupLeftLink";
+
+function getLeftURL() {
+  return localStorage.getItem(LEFT_STORAGE_KEY) || "";
+}
+
+function saveAndReload() {
+  const url = document.getElementById("leftLink").value.trim();
+  if (url) {
+    localStorage.setItem(LEFT_STORAGE_KEY, url);
+    location.reload();
+  } else {
+    alert("Veuillez coller un lien valide.");
+  }
+}
+
+function clearContainer() {
+  document.getElementById("container").innerHTML = "";
+}
+
+function createPane(url, widthPercent, id, initialZoom = 100) {
+  const div = document.createElement("div");
+  div.className = "pane";
+  div.style.width = widthPercent + "%";
+  div.id = id;
+
+  const iframe = document.createElement("iframe");
+  iframe.src = url;
+  iframe.style.transform = `scale(${initialZoom / 100})`;
+
+  const closeBtn = document.createElement("button");
+  closeBtn.className = "close-btn";
+  closeBtn.innerText = "✕";
+  closeBtn.onclick = () => div.remove();
+
+  const zoomBox = document.createElement("div");
+  zoomBox.className = "zoom";
+  const zoomInput = document.createElement("input");
+  zoomInput.type = "range";
+  zoomInput.min = "50";
+  zoomInput.max = "150";
+  zoomInput.value = initialZoom;
+  zoomInput.oninput = () => {
+    const scale = zoomInput.value / 100;
+    iframe.style.transform = `scale(${scale})`;
+  };
+
+  zoomBox.appendChild(zoomInput);
+  div.appendChild(closeBtn);
+  div.appendChild(iframe);
+  div.appendChild(zoomBox);
+  document.getElementById("container").appendChild(div);
+}
+
+// --- Initialisation au chargement ---
+window.onload = function() {
+  const leftURL = getLeftURL();
+  document.getElementById("leftLink").value = leftURL;
+  
+  if (leftURL) {
+    createPane(leftURL, 30, "leftPane", 90); // légèrement dézoomé
+  } else {
+    // message temporaire pour inciter à coller un lien
+    const msg = document.createElement("div");
+    msg.style.color = "#fff";
+    msg.style.width = "30%";
+    msg.style.display = "flex";
+    msg.style.alignItems = "center";
+    msg.style.justifyContent = "center";
+    msg.innerText = "Collez un lien à gauche pour l’afficher ici";
+    document.getElementById("container").appendChild(msg);
+  }
+
+  createPane(RIGHT_URL, 70, "rightPane", 100);
+};
+</script>
+</body>
+</html>
